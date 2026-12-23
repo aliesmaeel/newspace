@@ -22,7 +22,7 @@ class LegalContent extends Model
 
         return [
             'controller_name' => $brand,
-            'controller_address' => null,
+            'controller_address' => "2/1 4 Clynder Street\nGlasgow\nG51 2EP",
             'privacy_contact_email' => config('mail.admin_address'),
             'cookie_notice_text' => 'We use essential cookies so the site can work securely (for example, when you log in or pay). We do not use marketing or analytics cookies. See our Cookie policy and Privacy policy for details.',
             'privacy_policy_html' => self::defaultPrivacyPolicyHtml(),
