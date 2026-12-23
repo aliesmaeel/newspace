@@ -39,6 +39,12 @@ return [
         'currency' => env('STRIPE_CURRENCY', 'gbp'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'calendar_id' => env('GOOGLE_CALENDAR_ID', 'primary'),
+    ],
+
     'zoho' => [
         'account_hosted' => env('ZOHO_ACCOUNT_HOSTED', 'zoho.eu'),
         'accounts_base' => env('ZOHO_ACCOUNTS_BASE', 'https://accounts.zoho.eu'),

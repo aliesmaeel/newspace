@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Mail\CustomerBookingApprovedMail;
 use App\Mail\CustomerBookingRejectedMail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;
@@ -35,9 +36,11 @@ class Appointment extends Model
         'appointment_time',
         'status',
         'google_meet_link',
+        'google_calendar_event_id',
         'admin_notes',
         'approved_at',
         'approved_by',
+        'subscription_id',
     ];
 
     protected $casts = [
@@ -65,6 +68,18 @@ class Appointment extends Model
                     report($e);
                 }
             }
+        });
+    }
+
+    /** Appointments that currently occupy their time slot. */
+    public function scopeHoldingSlot(Builder $query): void
+    {
+        $query->where(function (Builder $q): void {
+            $q->whereIn('status', [self::STATUS_PENDING, self::STATUS_APPROVED, self::STATUS_PASSED])
+                ->orWhere(function (Builder $q): void {
+                    $q->where('status', self::STATUS_PENDING_PAYMENT)
+                        ->where('created_at', '>=', now()->subMinutes(30));
+                });
         });
     }
 

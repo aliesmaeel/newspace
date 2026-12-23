@@ -60,6 +60,11 @@ class AttendeesRelationManager extends RelationManager
                     ->label('Promo code')
                     ->placeholder('—')
                     ->toggleable(),
+                IconColumn::make('subscription_id')
+                    ->label('Subscriber')
+                    ->getStateUsing(fn ($record): bool => $record->subscription_id !== null)
+                    ->boolean()
+                    ->toggleable(),
                 IconColumn::make('used_first_event_free')
                     ->label('First-time free')
                     ->boolean()

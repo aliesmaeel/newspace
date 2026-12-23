@@ -41,6 +41,10 @@ class EventForm
                     ->label('First visit of this type is free')
                     ->default(false)
                     ->helperText("If on, a customer's first event of this type is free."),
+                Toggle::make('included_in_subscription')
+                    ->label('Included in subscription')
+                    ->default(false)
+                    ->helperText('If on, subscribers register free. Everyone else still pays the session price.'),
             ])
             ->columns(2);
     }

@@ -9,6 +9,7 @@ use App\Models\EventRegistration;
 use App\Models\EventRegistrationHistory;
 use App\Services\EventRegistrationService;
 use App\Services\StripeEventCheckoutService;
+use App\Services\StripeSubscriptionService;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -74,9 +75,15 @@ class EventController extends Controller
             $registrationsByOccurrence = $registrations->keyBy('event_occurrence_id');
         }
 
-        $payload = $this->detailPayload($event, $registrationsByOccurrence);
+        // Subscribers get the meeting link of an included event without registering.
+        $covered = $event->included_in_subscription
+            && app(StripeSubscriptionService::class)->activeSubscriptionFor($user) !== null;
+
+        $payload = $this->detailPayload($event, $registrationsByOccurrence, $covered);
         $payload['first_time_free'] = (bool) $event->first_time_free;
         $payload['event_type_name'] = $event->eventType?->name;
+        $payload['included_in_subscription'] = (bool) $event->included_in_subscription;
+        $payload['covered_by_subscription'] = $covered;
 
         if ($user) {
             $hasAttendedType = $event->event_type_id !== null
@@ -164,17 +171,17 @@ class EventController extends Controller
      * @param  Collection<int|string, EventRegistration>  $registrationsByOccurrence
      * @return array<string, mixed>
      */
-    private function detailPayload(Event $event, $registrationsByOccurrence): array
+    private function detailPayload(Event $event, $registrationsByOccurrence, bool $covered): array
     {
         return [
             'slug' => $event->slug,
             'title' => $event->title,
             'description' => $event->description,
             'image_url' => $this->imageUrl($event),
-            'occurrences' => $event->occurrences->map(function (EventOccurrence $occurrence) use ($registrationsByOccurrence): array {
+            'occurrences' => $event->occurrences->map(function (EventOccurrence $occurrence) use ($registrationsByOccurrence, $covered): array {
                 $registration = $registrationsByOccurrence->get($occurrence->id);
 
-                return $this->occurrencePayload($occurrence, $registration);
+                return $this->occurrencePayload($occurrence, $registration, $covered);
             })->values()->all(),
         ];
     }
@@ -182,7 +189,7 @@ class EventController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function occurrencePayload(EventOccurrence $occurrence, ?EventRegistration $registration = null): array
+    private function occurrencePayload(EventOccurrence $occurrence, ?EventRegistration $registration, bool $covered): array
     {
         $data = [
             'id' => $occurrence->id,
@@ -205,7 +212,7 @@ class EventController extends Controller
             ] : null,
         ];
 
-        if ($occurrence->isVirtual() && $registration && $this->canViewVirtualLink($registration)) {
+        if ($occurrence->isVirtual() && ($covered || ($registration && $this->canViewVirtualLink($registration)))) {
             $data['virtual_link'] = $occurrence->virtual_link;
         }
 

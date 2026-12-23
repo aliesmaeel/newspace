@@ -4,7 +4,9 @@
 <body style="font-family: Arial, sans-serif; color: #1f2937; line-height: 1.55;">
     <h2 style="margin-bottom: 12px;">New appointment booking</h2>
 
-    @if ($appointment->status === 'approved' && ! $appointment->requires_payment)
+    @if ($appointment->subscription_id)
+        <p>A subscriber booked a one-to-one coaching session. It has been automatically confirmed.</p>
+    @elseif ($appointment->status === 'approved' && ! $appointment->requires_payment)
         <p>A customer booked a free appointment. It has been automatically confirmed.</p>
     @elseif ($appointment->status === 'approved' && $appointment->requires_payment && $appointment->payment_status === 'paid')
         <p>A customer completed payment. The appointment is confirmed. A shared Zoom link is listed below when configured; you can still add a per-appointment Google Meet link in the dashboard.</p>

@@ -7,6 +7,9 @@
     <p>Your appointment has been approved and confirmed.</p>
 
     <ul>
+        @if ($appointment->subscription_id)
+            <li><strong>Session:</strong> {{ $appointment->program_plan_name }}</li>
+        @endif
         <li><strong>Date:</strong> {{ $appointment->appointment_at->format('D, M j, Y') }}</li>
         <li><strong>Time:</strong> {{ $appointment->appointment_at->format('g:i A') }}</li>
         @if ($appointment->google_meet_link)

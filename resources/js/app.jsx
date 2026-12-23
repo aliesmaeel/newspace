@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { createRoot } from "react-dom/client";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { LoginPage, RegisterPage, RegistrationPopup } from "./AuthPages";
 import { EventsPage, EventDetailPage } from "./EventPages";
+import { SubscriptionPage } from "./SubscriptionPage";
+import { CoachingPage } from "./CoachingPage";
+import { LegacyJournalPage } from "./LegacyJournalPage";
 import { apiFetch } from "./apiClient";
 import { BRAND_LOGO, BRAND_NAME, FOUNDER_PHOTO } from "./brand";
 import "./bootstrap";
@@ -14,6 +16,8 @@ const navItems = [
     { label: "SAKOUR Mission", to: "/mission" },
     { label: "The Three Journeys", to: "/programs" },
     { label: "Events", to: "/events" },
+    { label: "Legacy Journal", to: "/legacy-journal" },
+    { label: "Subscription", to: "/subscription" },
     { label: "Booking", to: "/booking" },
     { label: "Contact", to: "/contact" },
 ];
@@ -299,6 +303,8 @@ function Layout({ children }) {
     const location = useLocation();
     const { user, logout } = useAuth();
     const [legalContent, setLegalContent] = useState(null);
+    const [navOpen, setNavOpen] = useState(false);
+    const headerRef = useRef(null);
 
     useEffect(() => {
         async function loadLegalContent() {
@@ -314,15 +320,71 @@ function Layout({ children }) {
         loadLegalContent();
     }, []);
 
+    useEffect(() => {
+        setNavOpen(false);
+    }, [location.pathname, location.hash, location.search]);
+
+    useEffect(() => {
+        if (!navOpen) {
+            return;
+        }
+
+        function onKeyDown(event) {
+            if (event.key === "Escape") {
+                setNavOpen(false);
+            }
+        }
+
+        function onPointerDown(event) {
+            if (headerRef.current && !headerRef.current.contains(event.target)) {
+                setNavOpen(false);
+            }
+        }
+
+        function onResize() {
+            if (window.innerWidth > 1100) {
+                setNavOpen(false);
+            }
+        }
+
+        document.addEventListener("keydown", onKeyDown);
+        document.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("resize", onResize);
+        document.body.classList.add("nav-open");
+
+        return () => {
+            document.removeEventListener("keydown", onKeyDown);
+            document.removeEventListener("pointerdown", onPointerDown);
+            window.removeEventListener("resize", onResize);
+            document.body.classList.remove("nav-open");
+        };
+    }, [navOpen]);
+
+    function closeNav() {
+        setNavOpen(false);
+    }
+
     return (
         <div className="page">
             <EmailVerificationNotice />
-            <header className="topbar">
+            <header className="topbar" ref={headerRef}>
                 <div className="container topbar-inner">
-                    <a className="brand" href="/" aria-label={BRAND_NAME}>
+                    <a className="brand" href="/" aria-label={BRAND_NAME} onClick={closeNav}>
                         <img src={BRAND_LOGO} alt={`${BRAND_NAME} logo`} />
                     </a>
-                    <nav className="nav">
+                    <button
+                        type="button"
+                        className={`nav-toggle ${navOpen ? "is-open" : ""}`}
+                        aria-expanded={navOpen}
+                        aria-controls="site-nav"
+                        aria-label={navOpen ? "Close menu" : "Open menu"}
+                        onClick={() => setNavOpen((open) => !open)}
+                    >
+                        <span className="nav-toggle-bar" aria-hidden="true" />
+                        <span className="nav-toggle-bar" aria-hidden="true" />
+                        <span className="nav-toggle-bar" aria-hidden="true" />
+                    </button>
+                    <nav id="site-nav" className={`nav ${navOpen ? "is-open" : ""}`}>
                         {navItems.map((item) => {
                             const key = typeof item.to === "string" ? item.to : `${item.label}-${item.to.pathname}${item.to.hash ?? ""}`;
                             return (
@@ -336,6 +398,7 @@ function Layout({ children }) {
                                         }
                                         return `nav-link ${isActive ? "active" : ""}`;
                                     }}
+                                    onClick={closeNav}
                                 >
                                     {item.label}
                                 </NavLink>
@@ -344,7 +407,14 @@ function Layout({ children }) {
                         {user ? (
                             <>
                                 <span className="nav-link nav-link-muted">Hi, {user.name.split(" ")[0]}</span>
-                                <button type="button" className="nav-link nav-link-btn" onClick={() => logout()}>
+                                <button
+                                    type="button"
+                                    className="nav-link nav-link-btn"
+                                    onClick={() => {
+                                        closeNav();
+                                        logout();
+                                    }}
+                                >
                                     Log out
                                 </button>
                             </>
@@ -353,12 +423,14 @@ function Layout({ children }) {
                                 <NavLink
                                     to="/login"
                                     className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+                                    onClick={closeNav}
                                 >
                                     Log in
                                 </NavLink>
                                 <NavLink
                                     to="/register"
                                     className={({ isActive }) => `nav-link nav-link-register ${isActive ? "active" : ""}`}
+                                    onClick={closeNav}
                                 >
                                     Register
                                 </NavLink>
@@ -374,6 +446,8 @@ function Layout({ children }) {
                     <p>{BRAND_NAME}</p>
                     <p className="footer-links">
                         <Link to="/privacy">Privacy policy</Link>
+                        <span aria-hidden="true"> · </span>
+                        <Link to="/terms">Terms of service</Link>
                         <span aria-hidden="true"> · </span>
                         <Link to="/cookies">Cookies</Link>
                     </p>
@@ -1368,11 +1442,15 @@ function PrivacyPage() {
     return <LegalPolicyPage eyebrow="Legal" title="Privacy policy" htmlKey="privacy_policy_html" />;
 }
 
+function TermsPage() {
+    return <LegalPolicyPage eyebrow="Legal" title="Terms of service" htmlKey="terms_of_service_html" />;
+}
+
 function CookiesPage() {
     return <LegalPolicyPage eyebrow="Legal" title="Cookie policy" htmlKey="cookie_policy_html" />;
 }
 
-function App() {
+export default function App() {
     return (
         <AuthProvider>
             <BrowserRouter>
@@ -1385,8 +1463,12 @@ function App() {
                     <Route path="/events" element={<EventsPage Layout={Layout} />} />
                     <Route path="/events/:slug" element={<EventDetailPage Layout={Layout} />} />
                     <Route path="/booking" element={<BookingPage />} />
+                    <Route path="/legacy-journal" element={<LegacyJournalPage Layout={Layout} />} />
+                    <Route path="/subscription" element={<SubscriptionPage Layout={Layout} />} />
+                    <Route path="/subscription/coaching" element={<CoachingPage Layout={Layout} />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/privacy" element={<PrivacyPage />} />
+                    <Route path="/terms" element={<TermsPage />} />
                     <Route path="/cookies" element={<CookiesPage />} />
                     <Route path="/login" element={<LoginPage Layout={Layout} />} />
                     <Route path="/register" element={<RegisterPage Layout={Layout} />} />
@@ -1395,9 +1477,3 @@ function App() {
         </AuthProvider>
     );
 }
-
-createRoot(document.getElementById("app")).render(
-    <React.StrictMode>
-        <App />
-    </React.StrictMode>
-);

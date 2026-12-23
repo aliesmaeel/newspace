@@ -25,6 +25,7 @@ class NewContactInquiryCreated extends Notification
             'status' => 'info',
             'duration' => 'persistent',
             'format' => 'filament',
+            'inquiry_id' => $this->inquiry->id,
             'actions' => [
                 [
                     'name' => 'view',

@@ -7,9 +7,11 @@ use App\Models\Appointment;
 use App\Models\BookingUnavailability;
 use App\Models\Transaction;
 use App\Support\BookingTimeSlots;
+use App\Support\CoachingSlots;
 use App\Mail\AdminBookingCreatedMail;
 use App\Mail\CustomerBookingApprovedMail;
 use App\Models\Program;
+use App\Services\GoogleCalendarService;
 use App\Services\IntegrationSettingsService;
 use App\Services\StripeCheckoutService;
 use Carbon\Carbon;
@@ -41,6 +43,9 @@ class BookingController extends Controller
             })
             ->pluck('appointment_time')
             ->map(fn ($time) => Carbon::parse($time)->format('g:i A'))
+            ->merge(CoachingSlots::blockedBookingLabels($date->toDateString()))
+            ->merge(app(GoogleCalendarService::class)->busyLabels($date->toDateString(), 30, $slots))
+            ->unique()
             ->values()
             ->all();
 
@@ -301,6 +306,19 @@ class BookingController extends Controller
 
     private function ensureSlotNotAdminBlocked(string $dateYmd, string $timeLabel): void
     {
+        if (in_array($timeLabel, CoachingSlots::blockedBookingLabels($dateYmd), true)) {
+            throw ValidationException::withMessages([
+                'time' => 'This time slot is already booked.',
+            ]);
+        }
+
+        $start = Carbon::createFromFormat('Y-m-d g:i A', "{$dateYmd} {$timeLabel}")->startOfMinute();
+        if (app(GoogleCalendarService::class)->overlaps($start, 30)) {
+            throw ValidationException::withMessages([
+                'time' => 'This time slot is already booked.',
+            ]);
+        }
+
         $blocked = BookingUnavailability::blockedSlotLabelsForDate($dateYmd);
         if (in_array($timeLabel, $blocked, true)) {
             throw ValidationException::withMessages([

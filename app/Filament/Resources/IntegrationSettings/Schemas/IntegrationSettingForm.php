@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\IntegrationSettings\Schemas;
 
+use App\Services\GoogleCalendarService;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -90,6 +92,49 @@ class IntegrationSettingForm
                             ->required()
                             ->startsWith('whsec_')
                             ->autocomplete('new-password')
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(1)
+                    ->columnSpanFull(),
+                Section::make('Google Calendar')
+                    ->description('Connect the owner calendar. Confirmed website appointments are added automatically, and times already busy on that calendar cannot be booked.')
+                    ->schema([
+                        Placeholder::make('google_calendar_status')
+                            ->label('Status')
+                            ->content(function (): string {
+                                $google = app(GoogleCalendarService::class);
+                                if ($google->isConnected()) {
+                                    $email = $google->connectedEmail();
+
+                                    return $email ? "Connected as {$email}." : 'Connected.';
+                                }
+
+                                return $google->isConfigured()
+                                    ? 'Credentials saved. Click Connect Google Calendar.'
+                                    : 'Not connected.';
+                            }),
+                        Placeholder::make('google_redirect_uri')
+                            ->label('Redirect URI')
+                            ->content(fn (): string => app(GoogleCalendarService::class)->redirectUri())
+                            ->helperText('Add this exact URI to the Google Cloud OAuth client. Enable the Google Calendar API for that project.'),
+                        TextInput::make('google_client_id')
+                            ->label('Client ID')
+                            ->maxLength(255)
+                            ->autocomplete(false)
+                            ->columnSpanFull(),
+                        TextInput::make('google_client_secret')
+                            ->label('Client secret')
+                            ->password()
+                            ->revealable()
+                            ->autocomplete('new-password')
+                            ->dehydrated(fn (?string $state): bool => filled($state))
+                            ->helperText('Leave blank to keep the saved secret.')
+                            ->columnSpanFull(),
+                        TextInput::make('google_calendar_id')
+                            ->label('Calendar ID')
+                            ->placeholder('primary')
+                            ->maxLength(255)
+                            ->helperText('Use primary for the main calendar, or paste a calendar ID from Google Calendar settings.')
                             ->columnSpanFull(),
                     ])
                     ->columns(1)

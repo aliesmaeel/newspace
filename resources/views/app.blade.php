@@ -10,7 +10,7 @@
         window.__FOUNDER_PHOTO__ = @json(app(\App\Services\IntegrationSettingsService::class)->founderPhotoUrl());
     </script>
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/js/app.jsx'])
+    @vite(['resources/css/app.css', 'resources/js/main.js'])
 </head>
 <body>
     <div id="app"></div>

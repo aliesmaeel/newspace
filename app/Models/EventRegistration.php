@@ -15,6 +15,7 @@ class EventRegistration extends Model
         'payment_status',
         'used_first_event_free',
         'event_promo_code_id',
+        'subscription_id',
         'stripe_checkout_session_id',
         'registered_at',
         'confirmation_email_sent_at',

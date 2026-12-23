@@ -17,12 +17,14 @@ class Event extends Model
         'image_url',
         'is_active',
         'first_time_free',
+        'included_in_subscription',
         'sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'first_time_free' => 'boolean',
+        'included_in_subscription' => 'boolean',
         'sort_order' => 'integer',
     ];
 

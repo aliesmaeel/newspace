@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Services\EventRegistrationNotificationService;
 use App\Services\IntegrationSettingsService;
 use App\Services\StripeCheckoutService;
+use App\Services\StripeSubscriptionService;
 use App\Services\StripeTransactionRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -48,6 +49,7 @@ class StripeWebhookController extends Controller
         IntegrationSettingsService $settings,
         StripeTransactionRecorder $transactions,
         EventRegistrationNotificationService $eventRegistrationNotifications,
+        StripeSubscriptionService $subscriptions,
     )
     {
         $payload = $request->getContent();
@@ -64,8 +66,17 @@ class StripeWebhookController extends Controller
             return response()->json(['message' => 'Invalid webhook signature.'], 400);
         }
 
+        if (in_array($event->type, ['customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'], true)) {
+            $subscriptions->applyStripeSubscription($event->data->object);
+        }
+
         if ($event->type === 'checkout.session.completed') {
             $session = $event->data->object;
+
+            if (isset($session->metadata->subscription_record_id)) {
+                $subscriptions->applyCheckoutSession($session);
+            }
+
             $appointment = $this->resolveAppointmentForSession($session);
 
             if ($appointment) {

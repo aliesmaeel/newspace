@@ -73,6 +73,9 @@ function OccurrenceCard({
     submittingId,
     onRegister,
 }) {
+    const covered = Boolean(event.covered_by_subscription);
+    // A subscriber who already has the link has nothing to register for.
+    const directAccess = covered && Boolean(occurrence.virtual_link);
     const [promoCode, setPromoCode] = useState("");
     const navigate = useNavigate();
     const registered = occurrence.user_registration?.status === "confirmed";
@@ -109,7 +112,7 @@ function OccurrenceCard({
             {isVirtual && occurrence.virtual_link ? (
                 <p className="lead">
                     <strong>Meeting link:</strong>{" "}
-                    <a href={occurrence.virtual_link} target="_blank" rel="noopener noreferrer" style={{ color: "#0057ff" }}>
+                    <a href={occurrence.virtual_link} target="_blank" rel="noopener noreferrer" className="gold-link">
                         Join online
                     </a>
                 </p>
@@ -122,7 +125,9 @@ function OccurrenceCard({
                 </p>
             ) : null}
 
-            {registered ? (
+            {directAccess ? (
+                <p className="booking-success">Included in your subscription. No registration needed.</p>
+            ) : registered ? (
                 <p className="booking-success">You are registered for this session.</p>
             ) : (
                 <>
@@ -132,18 +137,26 @@ function OccurrenceCard({
                             <Link to={`/login?redirect=/events/${slug}`}>log in</Link> to attend.
                         </p>
                     )}
-                    {firstTimeFreeEligible || Number(occurrence.price_cents) < 100 ? (
+                    {covered ? <p className="lead">Included in your subscription.</p> : null}
+                    {!covered && event.included_in_subscription && Number(occurrence.price_cents) >= 100 ? (
+                        <p className="lead">
+                            Free for subscribers. <Link to="/subscription">See the subscription</Link>, or attend this event on its own.
+                        </p>
+                    ) : null}
+                    {!covered && (firstTimeFreeEligible || Number(occurrence.price_cents) < 100) ? (
                         <p className="lead">
                             Experience the {event.event_type_name || "event"} for the first time, with our compliments
                         </p>
                     ) : null}
                     <div className="booking-form" style={{ marginTop: "0.75rem" }}>
-                        <input
-                            type="text"
-                            placeholder="Promo code (optional)"
-                            value={promoCode}
-                            onChange={(e) => setPromoCode(e.target.value)}
-                        />
+                        {!covered && (
+                            <input
+                                type="text"
+                                placeholder="Promo code (optional)"
+                                value={promoCode}
+                                onChange={(e) => setPromoCode(e.target.value)}
+                            />
+                        )}
                         <button
                             type="button"
                             className="btn btn-primary"

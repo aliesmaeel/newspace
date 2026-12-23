@@ -15,6 +15,7 @@ class EventRegistrationService
     public function __construct(
         private StripeEventCheckoutService $checkout,
         private EventRegistrationNotificationService $notifications,
+        private StripeSubscriptionService $subscriptions,
     ) {}
 
     /**
@@ -38,8 +39,14 @@ class EventRegistrationService
             throw new RuntimeException('You are already registered for this session.');
         }
 
-        $promo = $this->resolvePromoCode($occurrence, $promoCodeInput);
-        $isFirstTimeFree = (bool) $event->first_time_free
+        $subscription = $event->included_in_subscription
+            ? $this->subscriptions->activeSubscriptionFor($user)
+            : null;
+
+        // A subscriber's seat needs no promo code and does not use up the first-visit-free offer.
+        $promo = $subscription ? null : $this->resolvePromoCode($occurrence, $promoCodeInput);
+        $isFirstTimeFree = ! $subscription
+            && (bool) $event->first_time_free
             && $event->event_type_id !== null
             && ! EventRegistrationHistory::query()
                 ->where('user_id', $user->id)
@@ -47,7 +54,8 @@ class EventRegistrationService
                 ->where('status', 'confirmed')
                 ->exists();
 
-        $isFree = $isFirstTimeFree
+        $isFree = $subscription !== null
+            || $isFirstTimeFree
             || ($promo !== null && $promo->isFree())
             || (int) $occurrence->price_cents < 100;
 
@@ -64,7 +72,14 @@ class EventRegistrationService
         }
 
         if ($isFree) {
+            // An earlier solo checkout must not stay payable once the seat is free.
+            if ($registration->stripe_checkout_session_id) {
+                $this->checkout->expireSession($registration->stripe_checkout_session_id);
+            }
+
             $registration->update([
+                'subscription_id' => $subscription?->id,
+                'stripe_checkout_session_id' => null,
                 'status' => 'confirmed',
                 'payment_status' => 'paid',
                 'used_first_event_free' => $isFirstTimeFree,
@@ -80,9 +95,11 @@ class EventRegistrationService
 
             return [
                 'status' => 'confirmed',
-                'message' => $isFirstTimeFree
+                'message' => $subscription
+                    ? 'This event is included in your subscription. You are registered!'
+                    : ($isFirstTimeFree
                     ? 'Your first ' . ($event->eventType?->name ?? 'event') . ' event is free. You are registered!'
-                    : ($promo ? 'Promo code applied. You are registered!' : 'You are registered!'),
+                    : ($promo ? 'Promo code applied. You are registered!' : 'You are registered!')),
                 'registration_id' => $registration->id,
             ];
         }

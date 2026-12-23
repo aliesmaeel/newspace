@@ -83,6 +83,22 @@ class StripeEventCheckoutService
         return $session;
     }
 
+    public function expireSession(string $sessionId): void
+    {
+        $secretKey = (string) $this->settings->stripe('secret_key');
+        if ($secretKey === '') {
+            return;
+        }
+
+        Stripe::setApiKey($secretKey);
+
+        try {
+            Session::retrieve($sessionId)->expire();
+        } catch (\Throwable) {
+            // Already completed or expired.
+        }
+    }
+
     private function resolveCouponId(?EventPromoCode $promo): ?string
     {
         if ($promo === null) {

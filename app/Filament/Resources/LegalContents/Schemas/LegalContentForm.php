@@ -40,6 +40,14 @@ class LegalContentForm
                             ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
+                Section::make('Terms of service')
+                    ->description('Terms shown on the public /terms page. Google’s OAuth consent screen can link to this page.')
+                    ->schema([
+                        RichEditor::make('terms_of_service_html')
+                            ->label('Terms of service')
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
                 Section::make('Cookie policy')
                     ->description('Cookie policy shown on the public /cookies page.')
                     ->schema([

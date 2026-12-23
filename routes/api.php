@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\LegalContentController;
 use App\Http\Controllers\Api\PageContentController;
 use App\Http\Controllers\Api\ProgramController;
 use App\Http\Controllers\Api\StripeWebhookController;
+use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/page-content', [PageContentController::class, 'show']);
@@ -17,6 +18,7 @@ Route::get('/programs', [ProgramController::class, 'index']);
 Route::get('/events', [EventController::class, 'index']);
 Route::get('/events/{slug}', [EventController::class, 'show']);
 Route::get('/interest-options', [InterestOptionController::class, 'index']);
+Route::get('/subscription', [SubscriptionController::class, 'show']);
 
 Route::get('/bookings/availability', [BookingController::class, 'availability']);
 Route::post('/bookings', [BookingController::class, 'store']);
@@ -32,4 +34,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/email/resend-verification', [AuthController::class, 'resendVerificationEmail']);
     Route::post('/events/{slug}/register', [EventController::class, 'register']);
+    Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout']);
+    Route::put('/subscription/address', [SubscriptionController::class, 'updateAddress']);
+    Route::post('/subscription/billing-portal', [SubscriptionController::class, 'billingPortal']);
+    Route::get('/subscription/coaching/slots', [SubscriptionController::class, 'coachingSlots']);
+    Route::post('/subscription/coaching', [SubscriptionController::class, 'bookCoaching']);
 });
