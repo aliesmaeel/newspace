@@ -28,7 +28,6 @@ class AppointmentObserver
             'phone',
             'message',
             'program_plan_name',
-            'google_meet_link',
         ])) {
             $this->syncCalendar($appointment);
         }

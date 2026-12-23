@@ -295,8 +295,7 @@ class GoogleCalendarService
         $end = $start->copy()->addMinutes($minutes);
         $name = trim("{$appointment->first_name} {$appointment->last_name}");
         $program = trim((string) $appointment->program_plan_name);
-        $zoom = $this->settingsServiceZoom();
-        $meet = trim((string) ($appointment->google_meet_link ?: $zoom));
+        $meet = $this->settingsServiceZoom();
 
         $details = [
             "Customer: {$name}",

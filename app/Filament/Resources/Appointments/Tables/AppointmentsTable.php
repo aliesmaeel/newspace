@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Appointments\Tables;
 
 use App\Models\Appointment;
+use App\Services\IntegrationSettingsService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -12,7 +13,6 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class AppointmentsTable
 {
@@ -42,11 +42,6 @@ class AppointmentsTable
                 TextColumn::make('program_plan_name')
                     ->label('Program')
                     ->toggleable(),
-                TextColumn::make('google_meet_link')
-                    ->label('Meet Link')
-                    ->formatStateUsing(fn(?string $state): string => $state ? Str::limit($state, 30) : '-')
-                    ->url(fn(Appointment $record): ?string => $record->google_meet_link ?: null)
-                    ->openUrlInNewTab(),
                 TextColumn::make('created_at')
                     ->since()
                     ->sortable(),
@@ -77,7 +72,6 @@ class AppointmentsTable
                             'admin_notes' => $data['admin_notes'] ?? null,
                             'approved_at' => null,
                             'approved_by' => Auth::id(),
-                            'google_meet_link' => null,
                         ]);
 
                         Notification::make()
@@ -98,15 +92,16 @@ class AppointmentsTable
     {
         $start = $record->appointment_at->copy()->utc()->format('Ymd\THis\Z');
         $end = $record->appointment_at->copy()->addMinutes($record->subscription_id ? 60 : 30)->utc()->format('Ymd\THis\Z');
+        $meetingUrl = app(IntegrationSettingsService::class)->zoomMeetingUrl();
         $text = urlencode(config('brand.name')." Appointment - {$record->first_name} {$record->last_name}");
         $details = urlencode(
             "Customer: {$record->first_name} {$record->last_name}\n"
                 . "Email: {$record->email}\n"
                 . "Phone: {$record->phone}\n"
                 . "Message: " . ($record->message ?: 'N/A') . "\n"
-                . "Google Meet: " . ($record->google_meet_link ?: 'N/A')
+                . "Meeting: " . ($meetingUrl !== '' ? $meetingUrl : 'N/A')
         );
-        $location = urlencode($record->google_meet_link ?: 'Online meeting');
+        $location = urlencode($meetingUrl !== '' ? $meetingUrl : 'Online meeting');
 
         return "https://calendar.google.com/calendar/render?action=TEMPLATE&dates={$start}/{$end}&text={$text}&details={$details}&location={$location}";
     }

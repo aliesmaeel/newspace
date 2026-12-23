@@ -39,9 +39,6 @@ class AppointmentForm
                         'passed' => 'Passed',
                     ])
                     ->required(),
-                TextInput::make('google_meet_link')
-                    ->url()
-                    ->maxLength(255),
                 Textarea::make('message')
                     ->rows(4)
                     ->columnSpanFull(),
