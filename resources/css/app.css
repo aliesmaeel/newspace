@@ -1384,6 +1384,28 @@ h2 {
     letter-spacing: 0.03em;
 }
 
+.testimonial-section h2 {
+    max-width: none;
+}
+
+.testimonial-video {
+    margin: 1.5rem auto 0;
+    max-width: 720px;
+    padding: 0.55rem;
+    background: linear-gradient(160deg, rgba(30, 27, 22, 0.95), rgba(18, 17, 14, 0.95));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.testimonial-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 480 / 276;
+    background: #0c0b0a;
+    border-radius: 12px;
+}
+
 .cta-card {
     text-align: center;
     border-color: #6f5a2b;

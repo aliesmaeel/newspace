@@ -698,6 +698,25 @@ function HomePage() {
                     </blockquote>
                 </article>
             </section>
+            <section className="container section testimonial-section">
+                <p className="eyebrow">Testimonials</p>
+                <h2>What clients say</h2>
+                <p className="lead">Hear from someone who has worked with {BRAND_NAME}.</p>
+                <figure className="testimonial-video">
+                    <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        poster="/assets/testimonial-poster.jpg"
+                        width="480"
+                        height="276"
+                        aria-label="Client testimonial video"
+                    >
+                        <source src="/videos/testimonials.mp4" type="video/mp4" />
+                        Your browser does not support this video.
+                    </video>
+                </figure>
+            </section>
             <section className="container section">
                 <article className="card cta-card">
                     <p className="eyebrow">{content.cta_eyebrow}</p>
